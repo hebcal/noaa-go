@@ -106,6 +106,27 @@ func TestGolden(t *testing.T) {
 			}
 			counts["RS"]++
 
+		case "HE": // calc,loc,lat,lon,elev,horizonRise,horizonSet,y,m,d,zenith,adjElev,sunrise,sunset
+			calc := calcFor(p[1])
+			geo, err := NewGeoLocationWithHorizon(p[2], parseF(t, p[3]), parseF(t, p[4]), parseF(t, p[5]),
+				parseF(t, p[6]), parseF(t, p[7]), time.UTC)
+			if err != nil {
+				t.Fatalf("%s: %v", line, err)
+			}
+			y, _ := strconv.Atoi(p[8])
+			mo, _ := strconv.Atoi(p[9])
+			d, _ := strconv.Atoi(p[10])
+			date := dateUTC(y, mo, d)
+			zenith := parseF(t, p[11])
+			adj := p[12] == "true"
+			if got, want := calc.GetUTCSunrise(date, geo, zenith, adj), parseF(t, p[13]); !closeEnough(got, want, riseSetTol) {
+				t.Errorf("sunrise %s: got %.10f want %.10f", line, got, want)
+			}
+			if got, want := calc.GetUTCSunset(date, geo, zenith, adj), parseF(t, p[14]); !closeEnough(got, want, riseSetTol) {
+				t.Errorf("sunset %s: got %.10f want %.10f", line, got, want)
+			}
+			counts["HE"]++
+
 		case "NM": // calc,loc,y,m,d,noon,midnight
 			calc := calcFor(p[1])
 			y, _ := strconv.Atoi(p[3])

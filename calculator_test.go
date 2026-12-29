@@ -62,6 +62,32 @@ func TestNewGeoLocationValidation(t *testing.T) {
 	}
 }
 
+func TestHorizonElevation(t *testing.T) {
+	g, err := NewGeoLocationWithHorizon("Jerusalem", 31.76904, 35.21633, 754, 1000, 300, time.UTC)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := g.GetSunriseElevation(); got != 0 { // horizon higher than the observer
+		t.Errorf("GetSunriseElevation = %v, want 0", got)
+	}
+	if got := g.GetSunsetElevation(); got != 454 {
+		t.Errorf("GetSunsetElevation = %v, want 454", got)
+	}
+
+	for _, bad := range []float64{-1, math.NaN(), math.Inf(1)} {
+		for field, h := range map[string][2]float64{
+			"horizonElevationAtSunrise": {bad, 0},
+			"horizonElevationAtSunset":  {0, bad},
+		} {
+			_, err := NewGeoLocationWithHorizon("x", 0, 0, 0, h[0], h[1], time.UTC)
+			var ive *InvalidValueError
+			if !errors.As(err, &ive) || ive.Field != field {
+				t.Errorf("%s=%v: got error %v", field, bad, err)
+			}
+		}
+	}
+}
+
 func TestGreenwichDefault(t *testing.T) {
 	g := NewGeoLocationGreenwich()
 	if g.Latitude != 51.4772 || g.Longitude != 0 {
